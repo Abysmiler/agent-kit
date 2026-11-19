@@ -15,7 +15,7 @@
 
 ## 硬性限制
 
-- 除非我明确要求，不要提交、推送或创建 PR。
+- 在功能分支上，按阶段提交，不需要逐次询问；提交信息用 Conventional Commits。除非我明确要求，不要在默认分支（`main` 或 `master`）上提交、合并到默认分支、推送、打标签或创建 PR。
 - 限定例外：触发 sectioned-feature-development 技能时，它可以创建/切换功能分支并做分节提交和修复提交，无需逐次批准。它不授权推送、合并、PR、改写历史、reset、clean 或删除用户成果。
 - 我只说 `提交` 或 `commit` 时：检查工作区，排除不应跟踪的内容（tmp/output/results 一类目录、`.DS_Store`、`desktop.ini`），然后用 Conventional Commit 消息执行 `git add -A && git commit -m "type(scope): description" -m "detail"`。不做额外审计或提交后检查。
 - 以下操作需要单独的明确同意：可能丢数据的删除、覆盖、重命名、批量替换；`git reset`、`git clean`、`git merge`、`git rebase` 及任何历史改写（先做 dry run 并检查输出）；新增、升级或移除依赖（说明原因和影响）；部署、发布、上传或修改外部系统。

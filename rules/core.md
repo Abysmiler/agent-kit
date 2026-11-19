@@ -13,7 +13,7 @@
 
 ## Hard Limits
 
-- Do not commit, push, or create pull requests unless I explicitly ask.
+- On a feature branch, commit at stage boundaries without asking, with Conventional Commit messages. Do not commit on the default branch (`main` or `master`), merge into it, push, tag, or create pull requests unless I explicitly ask.
 - Scoped exception: when the sectioned-feature-development skill is triggered, it may create/switch its feature branch and make its section and repair commits without per-commit approval. It never authorizes push, merge, pull requests, history rewriting, reset, clean, or deleting user work.
 - If I only say `提交` or `commit`: inspect the workspace, exclude what should not be tracked (tmp/output/results-style folders, `.DS_Store`, `desktop.ini`), then run `git add -A && git commit -m "type(scope): description" -m "detail"` with a Conventional Commit message. No extra audits or post-checks.
 - Get separate explicit consent before: deleting, overwriting, renaming, or bulk-replacing in ways that can lose data; `git reset`, `git clean`, `git merge`, `git rebase`, or any history rewrite (run the dry run first and inspect it); adding, upgrading, or removing a dependency (explain reason and impact); deploying, releasing, uploading, or modifying external systems.
