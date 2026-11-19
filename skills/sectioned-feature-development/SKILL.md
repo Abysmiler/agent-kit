@@ -95,8 +95,10 @@ Work on exactly one dependency-ready section at a time.
 
 1. **Start.** Record `section_base` (current head) in `STATE.md`; mark the section `in-progress`. Implementation must not silently redefine the section's scope or acceptance.
 2. **Implement** only this section: a `[tier: execute]` subagent, or `[tier: review]` when the section is high-risk. Give it the repository rules, `PLAN.md`, the section ID, and what earlier sections left for it. It does not commit. Require the smallest change that meets the acceptance criteria, with meaningful behavior, edge, and error tests.
-3. **Verify** as the main agent. Run the validation commands yourself and read the diff against the section's acceptance criteria and the invariants. Treat the implementer's report as claims to check, not as evidence. When a criterion is about visible behavior, run the application. Fix what fails or send it back; do not proceed on failing checks.
+3. **Verify** as the main agent. Run the validation commands yourself and read the diff against the section's acceptance criteria and the invariants. Treat the implementer's report as claims to check, not as evidence. Fix what fails or send it back; do not proceed on failing checks.
 4. **Commit** and record `section_head`. A `Review: none` section is now `accepted`.
+
+   When a criterion is about visible behavior, run the application. This slower check does not hold up the next section: once the checks and the diff pass, commit, start the next section, and exercise a frozen build of `section_head` (a copy outside the working tree) while it is being implemented. Fix what that finds after the next section lands.
 5. **Independent review**, only for a `Review: independent` section. Invoke the `code-review` skill in a fresh `[tier: review]` context:
 
    ```text
