@@ -1,11 +1,11 @@
 ---
 name: sectioned-feature-development
-description: "Plan and execute one large, high-risk change as 2-6 reviewable sections with a single plan file, a single state file, one independent review per section, and main-agent verification after repair. Use only when (A) the change crosses a high-risk semantic boundary (persistence/schema, security/permissions, money, time, concurrency/background jobs, public API, shared state ownership) AND is large (roughly 800+ lines of behavioral edits across more than 3 modules); or (B) a previous whole-change implementation or review failed to converge; or (C) the user asks for sectioned development. Size alone or risk alone does not trigger it."
+description: "Plan and execute one large, high-risk change as 2-6 bounded sections with a single plan file and a single state file. The main agent verifies every section; an independent review is spent only on the sections that change a high-risk boundary. Use only when (A) the change crosses a high-risk semantic boundary (persistence/schema, security/permissions, money, time, concurrency/background jobs, public API, shared state ownership) AND is large (roughly 800+ lines of behavioral edits across more than 3 modules); or (B) a previous whole-change implementation or review failed to converge; or (C) the user asks for sectioned development. Size alone or risk alone does not trigger it."
 ---
 
 # Sectioned Feature Development
 
-Deliver one large feature as a short sequence of bounded sections. Each section is implemented, validated, reviewed once by an independent reviewer, repaired if needed, and verified by the main agent before the next section starts.
+Deliver one large feature as a short sequence of bounded sections. Each section is implemented by a subagent, then verified and committed by the main agent before the next one starts. Independent review is reserved for the sections where a defect is expensive.
 
 ## Trigger
 
@@ -19,13 +19,9 @@ Size alone or risk alone does not trigger it. Such changes take the normal path:
 
 ## Authority
 
-Repository-local instructions come first. Fix one mode before touching product code:
+Repository-local instructions come first. Work on a feature branch (create one if the work starts on the default branch) and commit each section and each repair; the core rules' scoped exception covers these commits and nothing else. Where the user or repository rules forbid commits, leave the work uncommitted and review it with `git diff`. When the user asked only for a plan, stop once the plan is presented; a planning or review request alone does not authorize commits.
 
-- `PLAN_ONLY`: write `.agent-work/PLAN.md` only.
-- `EXECUTE_NO_COMMIT`: implement and validate; no branch or commit operations.
-- `EXECUTE_WITH_COMMITS`: the core rules' scoped exception authorizes one feature branch plus one commit per section implementation and per repair.
-
-A planning or review request alone does not authorize commits. Never push, merge, open a pull request, rewrite history, reset, clean, or delete user work. Never absorb unrelated uncommitted user changes into a section commit.
+Never push, merge, tag, open a pull request, rewrite history, reset, clean, or delete user work. Never absorb unrelated uncommitted user changes into a section commit.
 
 Stop for genuinely user-owned decisions: product semantics, compatibility policy, migration meaning, acceptable risk. Do not stop to ask permission for ordinary technical decomposition.
 
@@ -34,7 +30,7 @@ Stop for genuinely user-owned decisions: product semantics, compatibility policy
 ```text
 .agent-work/
 ├── PLAN.md                        # feature contract + all sections
-├── STATE.md                       # live status; update after every step
+├── STATE.md                       # live status; update when a section changes status
 ├── reviews/{section-id}-r{N}.md   # written by the code-review skill
 └── plans/{YYYYMMDD-HHMM}.md       # archived PLAN.md after completion
 ```
@@ -57,7 +53,7 @@ State lives in these files, not in chat. After context compaction or on resume, 
 - Depends on: {section IDs or none}
 - Scope: {expected files/modules/workflows; what is deferred, and to which section}
 - Acceptance: {falsifiable criteria}
-- Validation: {exact commands}
+- Review: {independent, naming the high-risk boundary | none}
 ```
 
 `STATE.md` template:
@@ -65,13 +61,12 @@ State lives in these files, not in chat. After context compaction or on resume, 
 ```markdown
 # State — {feature title}
 
-- Mode: {PLAN_ONLY | EXECUTE_NO_COMMIT | EXECUTE_WITH_COMMITS}
 - Branch: {name}    Feature base: {sha}
 - Next step: {exactly what to do next}
 
-| Section | Status | Base | Head | Review verdict |
+| Section | Status | Base | Head | Notes |
 |---|---|---|---|---|
-| S01 | pending / in-progress / in-review / accepted / accepted-with-debt / split / blocked | {sha} | {sha} | {clean / findings repaired / ...} |
+| S01 | pending / in-progress / accepted / accepted-with-debt / blocked | {sha} | {sha} | {checks run, review verdict} |
 
 ## Open decisions
 ## Accepted debt
@@ -86,23 +81,23 @@ State lives in these files, not in chat. After context compaction or on resume, 
    - Keep an enabling refactor separate from behavior change, and behavior-preserving.
    - For incompatible schema or API changes, sequence expand, migrate, contract; remove the old path last.
    - Do not split by layer, directory, or file type.
-3. Plan gate (self-check, no extra reviewer):
+3. Decide each section's review now, not later. Mark a section `Review: independent` only when it changes a high-risk boundary from Trigger A; expect one or two per feature. Adjacent high-risk sections may share one review over their combined range. Sections whose risk is in visible behavior (layout, copy, interaction) get `none`: running the application finds those defects, reading the code does not.
+4. Plan gate (self-check, no extra reviewer):
    - every acceptance criterion maps to a section;
    - dependencies are explicit and acyclic;
-   - each section is independently testable and reviewable without undocumented future work;
+   - each section is independently testable without undocumented future work;
    - no section is a "finish/integrate everything" bucket.
-4. Present the plan. Resolve open user-owned decisions before code. In `PLAN_ONLY`, stop here.
-5. In `EXECUTE_WITH_COMMITS`, create the feature branch. Create `STATE.md`.
+5. Present the plan. Resolve open user-owned decisions before code. Create `STATE.md`.
 
 ## 2. Section loop
 
 Work on exactly one dependency-ready section at a time.
 
-1. **Freeze.** Record `section_base` (current head) in `STATE.md`; mark the section `in-progress`. Implementation must not silently redefine the section's scope or acceptance.
-2. **Implement** only this section: a `[tier: execute]` subagent, or `[tier: review]` when the section itself is high-risk. Give it the repository rules, `PLAN.md`, the section ID, and `section_base`. Require the smallest change that meets the acceptance criteria, with meaningful behavior, edge, and error tests.
-3. **Validate.** Run the section's validation commands. Do not proceed on failing checks.
-4. **Commit** the section when authorized. Record `section_head`.
-5. **Review once.** Invoke the `code-review` skill in a fresh `[tier: review]` context:
+1. **Start.** Record `section_base` (current head) in `STATE.md`; mark the section `in-progress`. Implementation must not silently redefine the section's scope or acceptance.
+2. **Implement** only this section: a `[tier: execute]` subagent, or `[tier: review]` when the section is high-risk. Give it the repository rules, `PLAN.md`, the section ID, and what earlier sections left for it. It does not commit. Require the smallest change that meets the acceptance criteria, with meaningful behavior, edge, and error tests.
+3. **Verify** as the main agent. Run the validation commands yourself and read the diff against the section's acceptance criteria and the invariants. Treat the implementer's report as claims to check, not as evidence. When a criterion is about visible behavior, run the application. Fix what fails or send it back; do not proceed on failing checks.
+4. **Commit** and record `section_head`. A `Review: none` section is now `accepted`.
+5. **Independent review**, only for a `Review: independent` section. Invoke the `code-review` skill in a fresh `[tier: review]` context:
 
    ```text
    Review mode: FULL
@@ -111,27 +106,16 @@ Work on exactly one dependency-ready section at a time.
    Output: .agent-work/reviews/{ID}-r1.md
    ```
 
-   Do not preload the implementer's reasoning or claims.
-6. **Clean** review: mark the section `accepted` and move on.
-7. **Findings:** freeze the finding list, then repair only the agent-fixable ones (`[tier: review]`), rerun validation, and commit the repair. The repair agent never declares its own work accepted.
-8. **Main-agent verification.** Rerun the checks and re-read the repair diff against each frozen finding: is it closed, and did the repair introduce anything new? Run an independent `code-review` in `DELTA` mode over the repair range (output `{ID}-r2.md`) only when the repair itself touched a high-risk boundary.
-9. Verified clean: mark `accepted`. **Still not clean: stop** and ask the user to choose:
-   - `continue`: one more repair plus verification;
-   - `split`: re-plan this section into smaller sections;
-   - `accept-risk`: record the remaining findings under Accepted debt and mark `accepted-with-debt`;
-   - `block`: stop for human intervention.
-
-   Present the options with the unresolved findings and evidence. Never discard work or start re-implementation without the user's choice.
-10. On `split`: tag the failed head `agent-kit/failed/{section-id}`, mark the section `split`, rewrite it in `PLAN.md` as smaller sections (`S03a`, `S03b`) using the review findings as decomposition evidence, rerun the plan gate, and resume from `section_base`. Reuse failed-attempt code only if the user authorized it.
-
-Update `STATE.md` after every step, including `Next step`.
+   Do not preload the implementer's reasoning or claims. A clean review marks the section `accepted`.
+6. **Findings:** freeze the finding list, repair the agent-fixable ones, rerun validation, and commit the repair. Then verify as the main agent that each frozen finding is closed and the repair introduced nothing new. Run a `DELTA` `code-review` over the repair range only when the repair itself touched a high-risk boundary.
+7. **Still not clean: stop** and let the user choose: one more repair; re-plan the section into smaller ones, resuming from `section_base`; accept the risk, recorded under Accepted debt as `accepted-with-debt`; or block. Present the unresolved findings and evidence. Never discard work or start a re-implementation without the user's choice.
 
 Run independent sections in parallel only through the `manual-git-worktrees` skill.
 
 ## 3. Final gate
 
-1. Run the full validation commands from `PLAN.md`.
-2. Run one final `code-review` in `FULL` mode over `feature_base..feature_head`, focused on cross-section composition (contracts between sections, end-to-end paths, migration and rollback), only if a `split` or `accept-risk` occurred or the user asks. Repair findings in bounded scope and verify as in the section loop.
+1. Run the full validation commands from `PLAN.md`. When the feature has user-visible behavior, exercise it end to end in the running application.
+2. Run one final `code-review` in `FULL` mode over `feature_base..feature_head`, focused on cross-section composition (contracts between sections, end-to-end paths, migration and rollback), only if a section was re-planned or accepted with debt, or the user asks.
 3. Move `PLAN.md` to `.agent-work/plans/{YYYYMMDD-HHMM}.md`. Keep `STATE.md` and `reviews/` as evidence.
 4. Report, in Chinese by default:
    - readiness: `mergeable`, `not-mergeable`, or `insufficient-evidence`;
@@ -142,7 +126,7 @@ Run independent sections in parallel only through the `manual-git-worktrees` ski
 ## Rules
 
 - One section at a time; never implement future sections early.
-- Advance on evidence (passing checks, review file), not on an agent's claim of completion.
-- One independent review per section. After repair, the main agent verifies; a `DELTA` review is the exception, not the default.
+- Advance on evidence (passing checks, the diff, a review file), not on an agent's claim of completion.
+- Independent review goes where a defect is expensive, not everywhere: none for low-risk sections, at most one for the others.
 - Not clean after repair and verification means a user decision, never an autonomous extra round.
 - Section acceptance is provisional until the final gate passes.
