@@ -1,4 +1,3 @@
-# Hooks and scripts must stay LF across platforms.
-skills/init-project/assets/githooks/* text eol=lf
+# Scripts must stay LF across platforms.
 *.sh text eol=lf
 *.mjs text eol=lf

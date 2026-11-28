@@ -5,13 +5,17 @@
 
 ## 项目定位
 
-agent-kit 是个人使用、可公开的编码代理约束套件:一份常驻规则 + 7 个技能,
+agent-kit 是个人使用、可公开的编码代理基础约束包:一份常驻规则 + 3 个技能,
 通过 `bin/sync.mjs` 分发到 Claude Code(`~/.claude/`)、Codex(`~/.codex/`)
 与 ZCode(`~/.zcode/`)。本仓库是**源仓库**,宿主目录只是分发目标。
 仓库内容必须通用、无私有信息;私有内容只放 `local/`(被 git 忽略)。
 
 设计取向:日常路径尽量轻,规则尽量短。新增规则前先问"每次会话都需要它吗",
-不是就放进技能;新增流程文件、评审轮次或模板前先问能否不加。
+不是就放进技能;新增流程文件、评审轮次或模板前先问能否不加。宿主已经自带的能力
+(计划模式、worktree、子代理调度、`/init`、`/review`)不再自己做一套。
+
+低耦合:`rules/core.md` 不点名任何技能,技能之间互不引用,每个技能靠自己的
+description 触发。
 
 ## 架构:一处编辑 → 同步时拼装 → 分发
 
@@ -23,7 +27,7 @@ agent-kit 是个人使用、可公开的编码代理约束套件:一份常驻规
 - `bin/sync.mjs` — 分发器。受管块 = core + host + local/rules.md,在内存中拼装,
   仓库里不保存渲染结果。
 
-改规则只改 `rules/core.md`(及其 `core.zh.md`),然后 `node bin/sync.mjs` 预览。
+改规则只改 `rules/core.md`,然后 `node bin/sync.mjs` 预览。
 
 ## 常用命令
 
@@ -35,11 +39,10 @@ node --test bin/                  # 测试(零依赖)
 
 ## 文件约定
 
-- 英文原版为准。只有 `rules/core.md` 和各 `SKILL.md` 配中文译本,命名统一为
-  `core.zh.md` / `SKILL.zh.md`;改英文时同步改译本。译本不分发。
-- 技能正文与宿主无关:不出现具体宿主或模型名,子代理用 `[tier: execute]` /
-  `[tier: review]`。宿主差异只写在 `hosts/` 和 `init-project` 的参考文件里。
-- `.gitattributes` 对钩子、`*.sh`、`*.mjs` 强制 LF。
+- 规则和技能只写英文,不维护中文译本。
+- 技能正文与宿主无关:不出现具体宿主或模型名,独立评审用 `[tier: review]`。
+  宿主差异只写在 `hosts/`。
+- `.gitattributes` 对 `*.sh`、`*.mjs` 强制 LF。
 - `hosts/codex-agents/*.toml` 不自动安装,改模型名时同步 README 说明。
 
 ## Git 约定
