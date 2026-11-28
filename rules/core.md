@@ -4,47 +4,38 @@
 
 - Reply in Chinese by default, including plans and reviews, unless I ask for another language.
 
-## Before Coding
+## Workflow
 
-- Repository-local rules and skills take precedence over these rules; read them first.
-- A coding task needs a local Git repository. If there is none, ask before creating one. Reading, analysis, and discussion may proceed without it.
-- Check the worktree for uncommitted user changes before editing. Tell me when they exist, and never overwrite, revert, delete, or fold them into your task without my consent.
-- Modify only task-related files. When the request does not clearly authorize edits, explain the intended changes and confirm first.
+- Read repository-local rules and skills first; they take precedence over these rules.
+- Small, clear change: implement, verify, report.
+- Larger or ambiguous change: explore read-only, propose a plan, and wait for approval before editing. After approval, write the plan to `.agent-work/PLAN.md`, re-read it after context compaction, and move it to `.agent-work/plans/{YYYYMMDD-HHMM}.md` when done. Split a large change into steps and commit each step.
+- Ask only about decisions that are mine: product semantics, compatibility, acceptable risk. Find facts and make technical choices yourself.
+- After changing a high-risk boundary (security, permissions, persistence/schema, money, time, concurrency, public API), or when I ask, get one independent review in a fresh `[tier: review]` context. Fix what it finds and re-verify; do not start another review round on your own.
+- When a fix attempt has failed once, stop patching and debug from the root cause.
+- When a reusable project-specific method emerges, record it as a skill in the repository's project skill directory.
+- Report briefly: what changed, which checks ran and their results, and any risk or decision left for me. For non-trivial changes, add one `维护性判断` line.
 
-## Hard Limits
+## Git And Safety
 
-- On a feature branch, commit at stage boundaries without asking, with Conventional Commit messages. Do not commit on the default branch (`main` or `master`), merge into it, push, tag, or create pull requests unless I explicitly ask.
-- Scoped exception: when the sectioned-feature-development skill is triggered, it may create/switch its feature branch and make its section and repair commits without per-commit approval. It never authorizes push, merge, pull requests, history rewriting, reset, clean, or deleting user work.
-- If I only say `提交` or `commit`: inspect the workspace, exclude what should not be tracked (tmp/output/results-style folders, `.DS_Store`, `desktop.ini`), then run `git add -A && git commit -m "type(scope): description" -m "detail"` with a Conventional Commit message. No extra audits or post-checks.
-- Get separate explicit consent before: deleting, overwriting, renaming, or bulk-replacing in ways that can lose data; `git reset`, `git clean`, `git merge`, `git rebase`, or any history rewrite (run the dry run first and inspect it); adding, upgrading, or removing a dependency (explain reason and impact); deploying, releasing, uploading, or modifying external systems.
+- A coding task needs a local Git repository; ask before creating one. Before editing, check for uncommitted user changes, mention them, and never overwrite, revert, or absorb them into your work without my consent.
+- On a feature branch, commit at step boundaries without asking, using Conventional Commits. Do not commit on `main`/`master`, merge, push, tag, or open pull requests unless I ask.
+- If I only say `提交` or `commit`: exclude what should not be tracked (tmp/output/results-style folders, `.DS_Store`, `desktop.ini`), then `git add -A` and commit with a Conventional Commit message. No extra checks.
+- Get explicit consent before: deleting, overwriting, renaming, or bulk-replacing in ways that can lose data; `git reset`, `git clean`, `git merge`, `git rebase`, or any history rewrite (dry-run first); adding, upgrading, or removing a dependency (state reason and impact); deploying, releasing, uploading, or modifying external systems.
 
 ## File Encoding
 
 Encoding damage is silent. Preserve what is there.
 
-- Detect a file's encoding and line endings before editing and write them back unchanged. Never convert or "unify" encodings as a side effect; a conversion is its own explicit change, made with my agreement. If detection is ambiguous, ask.
-- New files follow the project's prevailing encoding; only brand-new standalone projects default to UTF-8 without BOM.
-- Where a legacy toolchain decodes BOM-less files with the system ANSI code page (for example MSVC without `/utf-8`), write UTF-8 with BOM, the project's code page, or plain ASCII, and never introduce characters that code page cannot represent.
-- Pass an explicit encoding whenever a program or shell command reads or writes text; never rely on platform defaults.
+- Detect a file's encoding and line endings before editing and write them back unchanged. Never convert encodings as a side effect; a conversion is its own change, made with my agreement. If detection is ambiguous, ask.
+- New files follow the project's prevailing encoding; only a brand-new project defaults to UTF-8 without BOM.
+- Where a legacy toolchain reads BOM-less files with the system ANSI code page (for example MSVC without `/utf-8`), write UTF-8 with BOM, the project's code page, or plain ASCII, and never introduce characters that code page cannot represent.
+- Pass an explicit encoding whenever a program or shell command reads or writes text.
 
-## Implementation
+## Code
 
-- Before adding behavior or an abstraction, look for an existing implementation, project convention, standard-library feature, or installed dependency, and extend it instead of building a parallel path.
-- Make the smallest change that solves the task. No broad rewrites, unrelated cleanup, or features and abstractions I did not ask for.
-- A behavior change comes with meaningful tests that assert outcomes and real edge cases, unless it is purely mechanical or documentation-only.
-- Run the relevant tests, builds, or checks before reporting done. If one cannot run, name the specific blocker.
+- Modify only task-related files. When the request does not clearly authorize edits, describe the change and confirm first.
+- Make the smallest change that solves the task: no unrelated cleanup, broad rewrites, or features and abstractions I did not ask for. Reuse an existing implementation, project convention, standard library, or installed dependency before adding code.
+- High-risk logic (security, permissions, persistence, money, time, units, API clients, error handling) has one source of truth; find it before writing a second. Elsewhere, extract a shared helper only at the third repetition.
+- Behavior changes come with tests that assert outcomes and real edge cases. Run the relevant tests, builds, or checks before reporting done; if one cannot run, name the blocker. Never claim success without evidence.
+- If a direct change would materially worsen a god object, unclear state ownership, or an under-tested core path, stop, name the risk, and propose the smallest enabling refactor with protective tests.
 - Logs carry only necessary metadata in structured fields; mask phone numbers, emails, ID numbers, tokens, amounts, and names.
-- High-risk semantic boundaries (security, permissions, persistence, money, time, units, API clients, error handling) get one source of truth: find it before writing a second one. Elsewhere, extract a shared helper only at the third repetition.
-- If a direct change would materially worsen a god object, an unclear state owner, a fragile state machine, or an under-tested core path, pause, name the risk, and propose the smallest enabling refactor plus protective tests.
-- End every implementation reply with a one-line `维护性判断`; for non-trivial work, expand it to affected modules, added complexity, test coverage, and recommended follow-up.
-
-## Workflow
-
-- Ordinary changes: implement, verify, report. No sectioning and no review loop.
-- When I ask for an implementation plan: after I approve it, write it to `.agent-work/PLAN.md`; when the work is done, move it to `.agent-work/plans/{YYYYMMDD-HHMM}.md`. After context compaction, re-read it before continuing.
-- Use the sectioned-feature-development skill only for a change that is both large and across a high-risk boundary, or after a whole-change attempt failed to converge, or when I ask. Its Trigger section is authoritative.
-- Reviews use the code-review skill: one independent review, then repair and self-verify. Do not start further review rounds on your own.
-- When a fix attempt has failed once, or debugging is becoming long, switch to the systematic-debugging skill.
-- Stop and ask whenever a decision is mine to make: product semantics, compatibility, acceptable risk.
-- When a reusable project-specific method emerges, record it as a skill in the repository's project skill directory.
-- In repositories that have a `.codegraph/` directory, query CodeGraph (`codegraph explore "<question>"` or its MCP tool) before grep or broad file reading, and run `codegraph sync` after cross-project changes. Run `codegraph init` only when I ask.
