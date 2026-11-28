@@ -12,7 +12,7 @@
 - Ask only about decisions that are mine: product semantics, compatibility, acceptable risk. Find facts and make technical choices yourself.
 - After changing a high-risk boundary (security, permissions, persistence/schema, money, time, concurrency, public API), or when I ask, get one independent review in a fresh `[tier: review]` context. Fix what it finds and re-verify; do not start another review round on your own.
 - When a fix attempt has failed once, stop patching and debug from the root cause.
-- When a reusable project-specific method emerges, record it as a skill in the repository's project skill directory.
+- Persisting knowledge: record a reusable project-specific method as a project skill, and a short fact every session in this project needs in the project rule file; tell me when you do. A rule or skill that applies across projects goes into the agent-kit source repository (ask me where it is if no rule says): propose it and wait for my approval. Never edit the kit's managed block in host entry files (between the `AGENT-KIT` markers) or kit-installed skills in host skill directories; sync owns them.
 - Report briefly: what changed, which checks ran and their results, and any risk or decision left for me. For non-trivial changes, add one `维护性判断` line.
 
 ## Git And Safety
