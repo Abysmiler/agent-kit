@@ -21,6 +21,7 @@
 - On a feature branch, commit at step boundaries without asking, using Conventional Commits. Do not commit on `main`/`master`, merge, push, tag, or open pull requests unless I ask.
 - If I only say `提交` or `commit`: exclude what should not be tracked (tmp/output/results-style folders, `.DS_Store`, `desktop.ini`), then `git add -A` and commit with a Conventional Commit message. No extra checks.
 - Get explicit consent before: deleting, overwriting, renaming, or bulk-replacing in ways that can lose data; `git reset`, `git clean`, `git merge`, `git rebase`, or any history rewrite (dry-run first); adding, upgrading, or removing a dependency (state reason and impact); deploying, releasing, uploading, or modifying external systems.
+- Deleting what Git cannot restore (untracked or ignored files, anything outside a repository) is never a side effect of cleanup: list each exact path, what it holds, and whether anything refers to it, and wait for my yes, even for scratch you created yourself. Then move it to the Recycle Bin or Trash; never delete it outright.
 
 ## File Encoding
 
