@@ -1,7 +1,7 @@
 # CLAUDE.md
 
-本文件是开发 agent-kit 仓库本身的工作指南。分发给宿主的规则在 `rules/core.md`
-(那是产品,不是本仓库的本地指令)。
+本文件是开发 agent-kit 仓库本身的工作指南。默认分发规则在 `rules/core.md`，
+Strict 回退规则在 `rules/strict.md`（它们是产品规则，不是本仓库的本地指令）。
 
 ## 项目定位
 
@@ -15,24 +15,27 @@ agent-kit 是个人使用、可公开的编码代理基础约束包:一份常驻
 (计划模式、worktree、子代理调度、`/init`、`/review`)不再自己做一套。
 
 低耦合:`rules/core.md` 不点名任何技能,技能之间互不引用,每个技能靠自己的
-description 触发。
+description 触发。Strict 规则只在显式选择 Strict profile 时分发。
 
 ## 架构:一处编辑 → 同步时拼装 → 分发
 
-- `rules/core.md` — 常驻规则唯一事实来源(英文)。保持在 60 行以内。
+- `rules/core.md` — 默认 Lite 规则，保持短小。
+- `rules/strict.md` — 显式 Strict profile 的旧版核心流程规则回退版本。
 - `hosts/host-<宿主>.md` — 该宿主专属的几行(项目规则位置、档位映射)。
   文件名不能叫 `claude.md`:在不区分大小写的文件系统上会被当成 `CLAUDE.md` 加载。
 - `skills/<name>/` — 技能源,整目录分发。单文件优先,最多一个 `references/` 文件。
 - `local/` — 本机覆盖层(`rules.md`、`skills/`),不进仓库。
-- `bin/sync.mjs` — 分发器。受管块 = core + host + local/rules.md,在内存中拼装,
+- `bin/sync.mjs` — 分发器。受管块 = selected profile + host + local/rules.md,在内存中拼装,
   仓库里不保存渲染结果。
 
-改规则只改 `rules/core.md`,然后 `node bin/sync.mjs` 预览。
+默认改动只改 `rules/core.md`,然后 `node bin/sync.mjs` 预览。需要回退或严格流程时使用
+`node bin/sync.mjs --profile strict`。
 
 ## 常用命令
 
 ```bash
-node bin/sync.mjs                 # 预览(零写入)
+node bin/sync.mjs                 # Lite 预览(零写入)
+node bin/sync.mjs --profile strict   # Strict 预览
 node bin/sync.mjs --apply [--target {auto,all,claude,codex,zcode}]
 node --test bin/                  # 测试(零依赖)
 ```

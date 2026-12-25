@@ -8,7 +8,8 @@
 | `local/rules.md` | 追加到每个宿主的受管规则块末尾(在核心规则和宿主说明之后) |
 | `local/skills/<name>/` | 与 `skills/` 一起分发的私有技能;名字不能与 `skills/` 里的重复 |
 
-改完后照常运行 `node bin/sync.mjs` 预览,再 `--apply`。
+改完后默认运行 `node bin/sync.mjs` 预览 Lite；需要 Strict 时使用
+`node bin/sync.mjs --profile strict`。确认后再加 `--apply`。
 
 只针对某一个宿主的个人偏好不必放这里:直接写在宿主入口文件
 (`~/.claude/CLAUDE.md`、`~/.codex/AGENTS.md`、`~/.zcode/AGENTS.md`)的受管块

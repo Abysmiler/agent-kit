@@ -1,6 +1,6 @@
 ---
 name: systematic-debugging
-description: "Root-cause debugging for a bug that survived a fix attempt. Use when a previous fix did not work, the user says the bug still happens, a test still fails after one repair, or the user asks for systematic or root-cause debugging. Not for the first ordinary fix attempt."
+description: "Root-cause debugging for a bug that survived repeated targeted fixes. Use when multiple fixes failed, the user says the bug still happens after repeated attempts, or the user asks for systematic or root-cause debugging. Not for the first ordinary fix attempt."
 ---
 
 # Systematic Debugging

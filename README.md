@@ -6,7 +6,8 @@
 ## 快速开始
 
 ```bash
-node bin/sync.mjs                    # 预览：只打印计划，不写任何文件
+node bin/sync.mjs                    # Lite 预览：只打印计划，不写任何文件
+node bin/sync.mjs --profile strict     # Strict 预览
 node bin/sync.mjs --apply            # 写入所有已存在的宿主目录
 node bin/sync.mjs --apply --target zcode   # 只写某个宿主；目录不存在时会创建
 node --test bin/                     # 运行同步工具的测试
@@ -22,27 +23,26 @@ node --test bin/                     # 运行同步工具的测试
 
 ## 工作流
 
-标准流程写在常驻规则里，按改动大小分档，不靠技能编排，也不维护状态文件：
+默认是 Lite：相信模型做技术判断，只保留最小实现和最小验证。普通任务不自动展开计划、审查、worker、DAG、交接或完整测试矩阵。
 
 | 场景 | 做法 |
 |---|---|
-| 小而明确的改动 | 直接改 → 跑验证 → 简短汇报 |
-| 改动不小，或需求有歧义 | 先只读探索 → 给计划 → 批准后实现；计划写进 `.agent-work/PLAN.md` |
-| 大改动 | 同上，计划分步，每步在功能分支上提交一次 |
-| 改到高风险边界（安全、权限、持久化、钱、时间、并发、公开接口），或你要求 | 实现后在全新上下文里做一次独立评审，修完自验，不自动加轮次 |
-| 修了一次没修好 | 停止打补丁，转入根因调试 |
+| 普通功能或 UI | 做一个小交付物 → 跑最相关的最小验证 → 简短汇报 |
+| 低风险但有歧义 | 做合理假设并说明；只询问产品语义、兼容性或风险取舍 |
+| 高风险、跨系统大改动或用户明确要求 | 显式启用 Strict：计划、必要审查和与风险相称的证据 |
+| 连续修复失败 | 检查新证据；需要时启用系统调试，而不是盲目重复尝试 |
 
-计划模式、worktree 隔离、子代理调度这些宿主自带的能力，本包不再另做一套。
+Strict 核心规则保留在 `rules/strict.md`，通过 `node bin/sync.mjs --profile strict` 预览。sync 不按任务内容自动切换 profile，由用户或项目主控显式选择，避免普通任务隐式变重。计划模式、worktree、子代理调度等宿主能力仍由宿主或项目主控决定。
 
 ## 技能
 
 | 技能 | 用途 | 触发 |
 |---|---|---|
 | `code-review` | 评审一个改动，只报已确认、有触发条件的问题，分 必须修 / 建议修 / 需你决定 三级 | 要求评审，或高风险改动的独立评审 |
-| `systematic-debugging` | 根因调试：复现 → 追踪 → 单一假设 → 失败测试 → 最小修复 → 验证 | 修过一次没修好，或要求系统调试 |
+| `systematic-debugging` | 根因调试：复现 → 追踪 → 单一假设 → 失败测试 → 最小修复 → 验证 | 连续修复失败，或明确要求系统调试 |
 | `grill-me` | 需求访谈，只问该由人决定的产品语义，产出需求清单 | 只能手动调用 |
 | `zh-tech-writing` | 中文技术文档写作规范（MIT，原样纳入） | 写或改中文技术文档 |
-| `ui-polish` | 优化界面和交互：先删后加、对齐、动效、文案（MIT，原样纳入） | 要优化界面，或发来界面截图要改 |
+| `ui-polish` | 优化界面和交互：先删后加、对齐、动效、文案（MIT，已加 Lite 范围约束） | 要优化界面，或发来界面截图要改 |
 
 技能之间互不引用，常驻规则也不点名技能；每个技能靠自己的 description 触发。
 
@@ -64,7 +64,8 @@ node --test bin/                     # 运行同步工具的测试
 
 ```
 agent-kit/
-├── rules/core.md          # 常驻规则，唯一事实来源
+├── rules/core.md          # 默认 Lite 规则
+├── rules/strict.md         # 显式 Strict 回退规则
 ├── hosts/host-<宿主>.md   # 每个宿主自己的几行说明（路径、档位映射）
 ├── hosts/codex-agents/    # Codex 评审档位 profile，需手动复制到 ~/.codex/agents/
 ├── skills/<name>/         # 技能，每个技能一个 SKILL.md
@@ -72,12 +73,13 @@ agent-kit/
 └── bin/sync.mjs           # 分发工具及其测试
 ```
 
-改规则只需改一处：编辑 `rules/core.md` 或技能文件，然后同步。宿主入口里的受管块由
-`rules/core.md` + `hosts/host-<宿主>.md` + `local/rules.md`（可选）在同步时拼出，仓库里
-不保存渲染结果。
+默认规则改动只需编辑 `rules/core.md`，Strict 回退规则单独编辑 `rules/strict.md`，然后同步。
+宿主入口里的受管块由选中的 profile + `hosts/host-<宿主>.md` + `local/rules.md`（可选）
+在同步时拼出，仓库里不保存渲染结果。
 
 ## 同步语义
 
+- **默认 profile 是 Lite。** `node bin/sync.mjs --profile strict` 才选择 Strict 规则。
 - **默认只预览。** 只有 `--apply` 才写入，并且写入前重新计算计划。
 - **任一宿主有冲突，所有宿主都不写。**
 - **入口文件**只管理 `<!-- AGENT-KIT:CORE:START/END -->` 之间的块：

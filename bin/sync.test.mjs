@@ -18,6 +18,7 @@ function fixture(t) {
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const repo = path.join(root, 'repo');
   write(path.join(repo, 'rules/core.md'), '# Core\n\n- rule one\n');
+  write(path.join(repo, 'rules/strict.md'), '# Strict\n\n- strict rule\n');
   for (const host of ['claude', 'codex', 'zcode']) write(path.join(repo, `hosts/host-${host}.md`), `## Host ${host}\n`);
   write(path.join(repo, 'skills/alpha/SKILL.md'), 'alpha v1\n');
   write(path.join(repo, 'skills/alpha/SKILL.zh.md'), '译本\n');
@@ -54,6 +55,23 @@ test('apply installs entry, skills and manifest; skips translations and absent h
   assert.ok(exists(path.join(homes.claude, '.agent-kit/manifest.json')));
   assert.ok(!exists(homes.zcode), 'auto target must not create a missing home');
   assert.ok(!exists(path.join(homes.claude, '.agent-kit/backups')), 'nothing replaced, so no backups');
+});
+
+test('default profile is lite and strict profile can be selected and reversed', (t) => {
+  const { homes, run } = fixture(t);
+  assert.equal(run('--apply').code, 0);
+  assert.match(read(path.join(homes.claude, 'CLAUDE.md')), /# Core/);
+  assert.doesNotMatch(read(path.join(homes.claude, 'CLAUDE.md')), /# Strict/);
+
+  const strict = run('--profile', 'strict', '--apply');
+  assert.equal(strict.code, 0);
+  assert.match(strict.out, /profile=strict/);
+  assert.match(read(path.join(homes.claude, 'CLAUDE.md')), /# Strict/);
+  assert.doesNotMatch(read(path.join(homes.claude, 'CLAUDE.md')), /# Core/);
+
+  assert.equal(run('--profile', 'lite', '--apply').code, 0);
+  assert.match(read(path.join(homes.claude, 'CLAUDE.md')), /# Core/);
+  assert.doesNotMatch(read(path.join(homes.claude, 'CLAUDE.md')), /# Strict/);
 });
 
 test('second apply is a no-op', (t) => {
@@ -240,6 +258,7 @@ test('a symlinked skill directory is refused', (t) => {
 test('bad arguments are reported, not thrown', (t) => {
   const { run } = fixture(t);
   assert.equal(run('--target', 'nope').code, 2);
+  assert.equal(run('--profile', 'unknown').code, 2);
   assert.equal(run('--replace', 'claude:../x').code, 2);
   assert.equal(run('--replace', 'zcode:AGENTS.md').code, 2, 'host not selected under auto');
   assert.equal(run('--bogus').code, 2);

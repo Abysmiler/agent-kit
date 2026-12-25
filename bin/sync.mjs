@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 export const START = '<!-- AGENT-KIT:CORE:START -->';
 export const END = '<!-- AGENT-KIT:CORE:END -->';
 export const HOSTS = { claude: 'CLAUDE.md', codex: 'AGENTS.md', zcode: 'AGENTS.md' };
+export const PROFILES = { lite: 'rules/core.md', strict: 'rules/strict.md' };
 const STATE_DIR = '.agent-kit';
 const MANIFEST = `${STATE_DIR}/manifest.json`;
 const WRITES = new Set(['create', 'append', 'update', 'replace', 'remove']);
@@ -87,8 +88,10 @@ function collectSkills(repo) {
 }
 
 // Managed block body: core rules + host notes + optional untracked local rules.
-export function renderBody(repo, host) {
-  const sources = ['rules/core.md', `hosts/host-${host}.md`, 'local/rules.md'].map((rel) => path.join(repo, rel));
+export function renderBody(repo, host, profile = 'lite') {
+  const ruleFile = PROFILES[profile];
+  if (!Object.hasOwn(PROFILES, profile)) throw new Conflict(`unknown profile: ${profile} (use ${Object.keys(PROFILES).join(', ')})`);
+  const sources = [ruleFile, `hosts/host-${host}.md`, 'local/rules.md'].map((rel) => path.join(repo, rel));
   const body = sources
     .filter((file, index) => index < 2 || lstat(file))
     .map((file) => normalize(fs.readFileSync(file, 'utf8')))
@@ -155,8 +158,8 @@ function planEntry(host, home, body, previous, replace) {
   return action(forced ? 'replace' : 'update', text.slice(0, from) + local + text.slice(to + END.length), 'managed block only; text outside it is kept');
 }
 
-function planHost(repo, host, home, replace) {
-  const plan = { host, home, actions: [], conflicts: [], manifestBefore: null, manifestContent: null, backupRoot: null };
+function planHost(repo, host, home, replace, profile) {
+  const plan = { host, home, profile, actions: [], conflicts: [], manifestBefore: null, manifestContent: null, backupRoot: null };
   const attempt = (work) => {
     try {
       return work();
@@ -174,7 +177,7 @@ function planHost(repo, host, home, replace) {
 
   const loaded = attempt(() => {
     plan.manifestBefore = readManaged(home, MANIFEST);
-    return { state: loadManifest(plan.manifestBefore, host), body: renderBody(repo, host), sources: collectSkills(repo) };
+    return { state: loadManifest(plan.manifestBefore, host), body: renderBody(repo, host, profile), sources: collectSkills(repo) };
   });
   if (!loaded) return plan;
   const { state, body, sources } = loaded;
@@ -238,7 +241,8 @@ function planHost(repo, host, home, replace) {
   return plan;
 }
 
-export function buildPlans({ repo, target = 'auto', homes = {}, replace = [] }) {
+export function buildPlans({ repo, target = 'auto', homes = {}, replace = [], profile = 'lite' }) {
+  if (!Object.hasOwn(PROFILES, profile)) throw new Conflict(`unknown profile: ${profile} (use ${Object.keys(PROFILES).join(', ')})`);
   const root = path.resolve(repo);
   const resolved = Object.fromEntries(Object.keys(HOSTS).map((host) => [host, path.resolve(homes[host] ?? path.join(os.homedir(), `.${host}`))]));
   let selected;
@@ -255,7 +259,7 @@ export function buildPlans({ repo, target = 'auto', homes = {}, replace = [] }) 
     if (!replacements[host]) throw new Conflict(`--replace host is not selected: ${host}`);
     replacements[host].add(rel);
   }
-  return selected.map((host) => planHost(root, host, resolved[host], replacements[host]));
+  return selected.map((host) => planHost(root, host, resolved[host], replacements[host], profile));
 }
 
 function atomicWrite(dest, content) {
@@ -338,6 +342,7 @@ function report(plans, apply, log) {
   }
   for (const plan of plans) {
     log(`[${plan.host}] ${plan.home}`);
+    log(`  profile=${plan.profile}`);
     const counts = {};
     for (const action of plan.actions) counts[action.kind] = (counts[action.kind] ?? 0) + 1;
     log(`  ${Object.keys(counts).sort().map((kind) => `${kind}=${counts[kind]}`).join(', ') || 'nothing to do'}`);
@@ -351,17 +356,18 @@ function report(plans, apply, log) {
   else if (!apply) log('Preview only; nothing was written. Re-run with --apply to write.');
 }
 
-const USAGE = `Usage: node bin/sync.mjs [--apply] [--target auto|all|claude|codex|zcode]
+const USAGE = `Usage: node bin/sync.mjs [--apply] [--profile lite|strict]
+                         [--target auto|all|claude|codex|zcode]
                          [--replace HOST:RELATIVE_PATH]... [--repo DIR]
                          [--claude-home DIR] [--codex-home DIR] [--zcode-home DIR]
 
-Default is a preview. --apply writes after every selected host passes the conflict check.
+Default profile is lite and default mode is a preview. --apply writes after every selected host passes the conflict check.
 --target auto (default) uses host homes that already exist; a named host or "all" may create them.
 --replace authorizes overwriting one conflicting file, e.g. --replace codex:AGENTS.md`;
 
 export function main(argv, log = console.log) {
   try {
-    const options = { apply: false, target: 'auto', replace: [], homes: {}, repo: path.dirname(path.dirname(fileURLToPath(import.meta.url))) };
+    const options = { apply: false, profile: 'lite', target: 'auto', replace: [], homes: {}, repo: path.dirname(path.dirname(fileURLToPath(import.meta.url))) };
     for (let index = 0; index < argv.length; index += 1) {
       const arg = argv[index];
       const value = () => {
@@ -372,6 +378,7 @@ export function main(argv, log = console.log) {
       const home = /^--(claude|codex|zcode)-home$/.exec(arg);
       if (arg === '-h' || arg === '--help') return log(USAGE), 0;
       if (arg === '--apply') options.apply = true;
+      else if (arg === '--profile') options.profile = value();
       else if (arg === '--target') options.target = value();
       else if (arg === '--replace') options.replace.push(value());
       else if (arg === '--repo') options.repo = value();
