@@ -36,7 +36,11 @@ Encoding damage is silent. Preserve what is there.
 
 - Modify only task-related files. When the request does not clearly authorize edits, describe the change and confirm first.
 - Make the smallest change that solves the task: no unrelated cleanup, broad rewrites, or features and abstractions I did not ask for. Reuse an existing implementation, project convention, standard library, or installed dependency before adding code.
+- Prefer the smallest fix that restores the violated rule where it belongs, rather than masking the symptom with a special case, retry, or fallback.
+- Before adding a field, parameter, or option, check what the system can reliably derive from existing inputs. Do not make callers supply those values or decide implementation details. Keep genuine user choices explicit.
 - High-risk logic (security, permissions, persistence, money, time, units, API clients, error handling) has one source of truth; find it before writing a second. Elsewhere, extract a shared helper only at the third repetition.
 - Behavior changes come with tests that assert outcomes and real edge cases. Run the relevant tests, builds, or checks before reporting done; if one cannot run, name the blocker. Never claim success without evidence.
+- Test critical workflows through real entry points and verify observable outcomes, including generated artifacts and persisted state where relevant. Prefer real internal components; use test doubles at external boundaries. Test pure logic directly.
+- For bug fixes, reproduce the failure before the fix and verify the same scenario afterward whenever feasible. If reproduction is unavailable, state what remains unverified and what alternative evidence was obtained.
 - If a direct change would materially worsen a god object, unclear state ownership, or an under-tested core path, stop, name the risk, and propose the smallest enabling refactor with protective tests.
 - Logs carry only necessary metadata in structured fields; mask phone numbers, emails, ID numbers, tokens, amounts, and names.

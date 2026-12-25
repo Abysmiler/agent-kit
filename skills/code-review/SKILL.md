@@ -22,8 +22,13 @@ In priority order:
 2. Data and state: loss, corruption, ordering, concurrency, partial failure, migrations.
 3. Security and privacy: missing authorization, injection, secrets or personal data in logs or responses.
 4. Error handling: swallowed errors, wrong fallbacks, unhandled failure paths.
-5. Tests: changed behavior with no test, or tests that cannot fail.
+5. Tests: changed behavior with no test, tests that cannot fail, or tests that verify mocks or implementation details rather than observable behavior.
+   - Require evidence for changed expectations. Do not accept new expected values merely because they match current output.
+   - Check whether removed tests protect distinct behavior or edge cases. Overlapping coverage alone is not proof of redundancy.
+   - For critical workflows, check that tests exercise the real entry path and verify the final outcome.
 6. Design: duplicates an existing implementation, or adds complexity the task does not need.
+   - When a fix appears to mask a symptom, report it only if you can show a reachable path within scope that still violates the intended behavior. A guard, retry, or fallback is not a defect by itself.
+   - Check who needs and uses new fields, options, or abstractions. Flag redundant derived state or special cases layered onto earlier workarounds only when you can show a concrete maintenance cost or failure risk.
 
 Read surrounding code when the diff alone cannot prove behavior. For a change across several modules, trace at least one critical path end to end.
 
